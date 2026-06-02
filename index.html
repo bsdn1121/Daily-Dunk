@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Daily Dunk | The World's Daily Dunk Battle</title>
+    <style>
+        /* Base Mobile-First Styles */
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #000; color: #fff; margin: 0; padding: 0; display: flex; justify-content: center; height: 100vh; overflow: hidden; }
+        .app-container { width: 100%; max-width: 420px; background-color: #0b0f19; height: 100%; display: flex; flex-direction: column; position: relative; box-shadow: 0 0 20px rgba(249, 115, 22, 0.2); }
+        
+        /* Header */
+        header { background-color: #111827; padding: 15px 20px; text-align: center; border-bottom: 2px solid #f97316; display: flex; justify-content: space-between; align-items: center; }
+        header h1 { margin: 0; color: #f97316; font-size: 24px; font-weight: 900; letter-spacing: -1px; text-transform: uppercase; font-style: italic; }
+        .points-badge { background-color: #1f2937; padding: 5px 10px; border-radius: 12px; font-size: 12px; font-weight: bold; border: 1px solid #374151; color: #f97316; }
+
+        /* Content Area */
+        .content-area { flex: 1; overflow-y: auto; padding-bottom: 80px; }
+        
+        /* Main Views & Sub-Views */
+        .main-view, .sub-view { display: none; animation: fadeIn 0.2s ease-in-out; }
+        .active-main, .active-sub { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Sub-Navigation (Pills) */
+        .sub-nav { display: flex; gap: 10px; padding: 15px; background-color: #111827; overflow-x: auto; scrollbar-width: none; }
+        .sub-nav::-webkit-scrollbar { display: none; }
+        .sub-nav button { flex: 1; min-width: max-content; background-color: #1f2937; color: #9ca3af; border: none; padding: 8px 16px; border-radius: 20px; font-weight: bold; font-size: 13px; cursor: pointer; transition: all 0.2s; }
+        .sub-nav button.active-pill { background-color: #f97316; color: #fff; }
+
+        /* Reusable UI Components */
+        .section-padding { padding: 15px; }
+        h2 { font-size: 18px; margin: 0 0 15px 0; color: #fff; }
+        .card { background-color: #1f2937; border-radius: 16px; padding: 15px; margin-bottom: 15px; border: 1px solid #374151; }
+        .btn-primary { background-color: #f97316; color: white; border: none; padding: 14px; border-radius: 12px; font-weight: 900; font-size: 16px; width: 100%; cursor: pointer; text-transform: uppercase; }
+        .btn-primary:active { transform: scale(0.98); background-color: #ea580c; }
+        
+        /* Input Forms */
+        input, select { width: 100%; background-color: #111827; border: 1px solid #374151; border-radius: 8px; color: white; padding: 14px; box-sizing: border-box; margin-bottom: 15px; font-size: 14px; }
+        
+        /* Video Battle UI */
+        .battle-container { display: flex; flex-direction: column; gap: 10px; height: 100%; }
+        .video-slot { background-color: #111827; border-radius: 16px; height: 200px; position: relative; border: 2px solid #374151; overflow: hidden; display: flex; align-items: center; justify-content: center; background-size: cover; background-position: center; }
+        .vs-divider { text-align: center; font-weight: 900; font-size: 24px; color: #f97316; font-style: italic; margin: 5px 0; }
+        .info-overlay { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(transparent, rgba(0,0,0,0.9)); padding: 15px; display: flex; justify-content: space-between; align-items: flex-end; }
+        .vote-btn { background-color: #fff; color: #000; border: none; padding: 8px 20px; border-radius: 20px; font-weight: 900; cursor: pointer; }
+        
+        /* Bottom Navigation */
+        .bottom-nav { position: absolute; bottom: 0; width: 100%; background-color: #111827; border-top: 1px solid #374151; display: flex; justify-content: space-around; padding: 15px 0; padding-bottom: calc(15px + env(safe-area-inset-bottom)); z-index: 100; }
+        .nav-item { background: none; border: none; color: #9ca3af; font-size: 12px; font-weight: bold; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; width: 33%; }
+        .nav-item.active-nav { color: #f97316; }
+        .nav-icon { font-size: 20px; }
+
+        /* List Items (Leaderboards) */
+        .list-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #374151; }
+        .list-item:last-child { border-bottom: none; }
+        .rank { font-size: 18px; font-weight: 900; color: #f97316; width: 30px; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <!-- Top Header -->
+    <header>
+        <h1>Daily Dunk</h1>
+        <div class="points-badge">🏀 1,450 Pts</div>
+    </header>
+
+    <div class="content-area">
+
+        <!-- ==========================================
+             1. THE ARENA (MAIN VIEW)
+        =========================================== -->
+        <div id="arena" class="main-view active-main">
+            
+            <div class="sub-nav">
+                <button class="arena-tab active-pill" onclick="navSub('arena', 'today')">Today's Bracket</button>
+                <button class="arena-tab" onclick="navSub('arena', 'yesterday')">Yesterday's Results</button>
+                <button class="arena-tab" onclick="navSub('arena', 'submit')">Submit Dunk</button>
+            </div>
+
+            <!-- Sub: Today's Bracket -->
+            <div id="arena-today" class="sub-view active-sub section-padding">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 15px; font-size: 12px; color: #9ca3af; font-weight: bold;">
+                    <span>MATCHUP 1 OF 4</span>
+                    <span>CLOSES IN 6h 15m</span>
+                </div>
+                
+                <div class="battle-container">
+                    <div class="video-slot" style="background-image: url('https://images.unsplash.com/photo-1546519638-68e109498ffc?q=80&w=800&auto=format&fit=crop');">
+                        <div class="info-overlay">
+                            <div>
+                                <h3 style="margin: 0; font-size: 16px;">@FlightTime23</h3>
+                                <span style="font-size: 11px; color: #9ca3af;">New York, NY</span>
+                            </div>
+                            <button class="vote-btn" onclick="castVote()">VOTE</button>
+                        </div>
+                    </div>
+                    
+                    <div class="vs-divider">VS</div>
+                    
+                    <div class="video-slot" style="background-image: url('https://images.unsplash.com/photo-1519861531473-9200262188bf?q=80&w=800&auto=format&fit=crop');">
+                        <div class="info-overlay">
+                            <div>
+                                <h3 style="margin: 0; font-size: 16px;">@SkyHookSam</h3>
+                                <span style="font-size: 11px; color: #9ca3af;">Los Angeles, CA</span>
+                            </div>
+                            <button class="vote-btn" onclick="castVote()">VOTE</button>
+                        </div>
+                    </div>
+                </div>
+                <!-- Brand Integration Placeholder -->
+                <div style="text-align: center; margin-top: 15px; font-size: 10px; color: #6b7280; text-transform: uppercase;">Sponsored by Dunkin' & Nike</div>
+            </div>
+
+            <!-- Sub: Yesterday's Results -->
+            <div id="arena-yesterday" class="sub-view section-padding">
+                <h2>Yesterday's Winner</h2>
+                <div class="video-slot" style="height: 300px; border-color: #f97316; background-image: url('https://images.unsplash.com/photo-1608245449230-4ac19066d2d0?q=80&w=800&auto=format&fit=crop');">
+                    <div style="position: absolute; top: 15px; left: 15px; background: #f97316; padding: 5px 10px; border-radius: 8px; font-weight: 900; font-size: 12px;">🏆 ADVANCES TO WEEKLY</div>
+                    <div class="info-overlay">
+                        <div>
+                            <h3 style="margin: 0; font-size: 18px;">@HoopStar_99</h3>
+                            <span style="font-size: 12px; color: #9ca3af;">Chicago, IL • 68% of Votes</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sub: Submit a Dunk -->
+            <div id="arena-submit" class="sub-view section-padding">
+                <h2>Upload Your Dunk</h2>
+                <div class="card" style="text-align: center; padding: 40px 20px; border-style: dashed; border-width: 2px;">
+                    <div style="font-size: 32px; margin-bottom: 10px;">📹</div>
+                    <p style="margin: 0 0 15px 0; font-size: 14px; color: #9ca3af;">Select a 15-30 second video clip</p>
+                    <button class="btn-primary" style="width: auto; padding: 10px 20px; font-size: 14px;">Choose File</button>
+                </div>
+                <input type="text" placeholder="Add a caption...">
+                <input type="text" placeholder="Location (e.g., Hempstead, NY)">
+                <button class="btn-primary" onclick="alert('Video uploaded! Added to the moderation queue.')">Submit to Bracket</button>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             2. COMPETITION STANDINGS
+        =========================================== -->
+        <div id="standings" class="main-view">
+            
+            <div class="sub-nav">
+                <button class="standings-tab active-pill" onclick="navSub('standings', 'daily')">Daily Leaders</button>
+                <button class="standings-tab" onclick="navSub('standings', 'city')">City Rankings</button>
+                <button class="standings-tab" onclick="navSub('standings', 'hof')">Hall of Fame</button>
+            </div>
+
+            <!-- Sub: Daily Leaderboard -->
+            <div id="standings-daily" class="sub-view active-sub section-padding">
+                <h2>Most Voted This Week</h2>
+                <div class="card">
+                    <div class="list-item"><span class="rank">1</span><span style="flex:1;">@Jumpman_Jay</span><span style="color:#f97316; font-weight:bold;">12.4k</span></div>
+                    <div class="list-item"><span class="rank">2</span><span style="flex:1;">@Air_Apparent</span><span style="color:#f97316; font-weight:bold;">10.1k</span></div>
+                    <div class="list-item"><span class="rank">3</span><span style="flex:1;">@SyracuseSlam</span><span style="color:#f97316; font-weight:bold;">8.9k</span></div>
+                    <div class="list-item"><span class="rank">4</span><span style="flex:1;">@WindmillKing</span><span style="color:#f97316; font-weight:bold;">7.2k</span></div>
+                </div>
+            </div>
+
+            <!-- Sub: City Rankings -->
+            <div id="standings-city" class="sub-view section-padding">
+                <h2>Top Hoop Cities</h2>
+                <div class="card">
+                    <div class="list-item"><span class="rank">1</span><span style="flex:1;">New York, NY</span><span style="font-size: 12px; color:#9ca3af;">45 Wins</span></div>
+                    <div class="list-item"><span class="rank">2</span><span style="flex:1;">Los Angeles, CA</span><span style="font-size: 12px; color:#9ca3af;">38 Wins</span></div>
+                    <div class="list-item"><span class="rank">3</span><span style="flex:1;">Chicago, IL</span><span style="font-size: 12px; color:#9ca3af;">32 Wins</span></div>
+                </div>
+            </div>
+
+            <!-- Sub: Hall of Fame -->
+            <div id="standings-hof" class="sub-view section-padding">
+                <h2>Yearly Champions</h2>
+                <div class="card" style="border-color: #eab308; background: linear-gradient(145deg, #1f2937, #422006);">
+                    <h3 style="margin: 0 0 5px 0; color: #eab308;">2025 World Champion</h3>
+                    <p style="margin: 0; font-size: 14px; font-weight: bold;">@DunkGod_Tre</p>
+                    <p style="margin: 5px 0 0 0; font-size: 12px; color: #d1d5db;">Reward: $10,000 + Custom Nike Deal</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             3. USER PROFILE
+        =========================================== -->
+        <div id="profile" class="main-view">
+            
+            <div class="sub-nav">
+                <button class="profile-tab active-pill" onclick="navSub('profile', 'uploads')">My Uploads</button>
+                <button class="profile-tab" onclick="navSub('profile', 'accuracy')">Vote Accuracy</button>
+                <button class="profile-tab" onclick="navSub('profile', 'badges')">Rewards Store</button>
+            </div>
+
+            <!-- Sub: My Uploads -->
+            <div id="profile-uploads" class="sub-view active-sub section-padding">
+                <h2>Submission Status</h2>
+                <div class="card" style="display: flex; gap: 15px; align-items: center;">
+                    <div style="width: 60px; height: 60px; background-color: #374151; border-radius: 8px; display: flex; align-items: center; justify-content: center;">🎬</div>
+                    <div>
+                        <h4 style="margin: 0 0 5px 0;">Between the Legs 360</h4>
+                        <span style="background-color: #065f46; color: #34d399; padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; text-transform: uppercase;">Approved - Queued for Friday</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sub: Voting Accuracy -->
+            <div id="profile-accuracy" class="sub-view section-padding">
+                <h2>Critic Score</h2>
+                <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                    <div class="card" style="flex: 1; text-align: center; margin-bottom: 0;">
+                        <span style="font-size: 12px; color: #9ca3af; font-weight: bold;">WINNERS PICKED</span>
+                        <div style="font-size: 28px; font-weight: 900; color: #f97316;">42</div>
+                    </div>
+                    <div class="card" style="flex: 1; text-align: center; margin-bottom: 0;">
+                        <span style="font-size: 12px; color: #9ca3af; font-weight: bold;">ACCURACY</span>
+                        <div style="font-size: 28px; font-weight: 900; color: #f97316;">84%</div>
+                    </div>
+                </div>
+                <p style="font-size: 13px; color: #9ca3af;">Picking the winner early grants you a 2x points multiplier towards your Dunkin' rewards.</p>
+            </div>
+
+            <!-- Sub: Rewards -->
+            <div id="profile-badges" class="sub-view section-padding">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h2 style="margin:0;">Earned Points</h2>
+                    <span style="font-weight: 900; color: #f97316; font-size: 18px;">1,450 Pts</span>
+                </div>
+                
+                <div class="card" style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h4 style="margin: 0 0 5px 0;">Free Dunkin' Iced Coffee</h4>
+                        <span style="font-size: 12px; color: #9ca3af;">Cost: 500 Pts</span>
+                    </div>
+                    <button style="background: #f97316; border: none; color: white; padding: 8px 12px; border-radius: 8px; font-weight: bold; cursor: pointer;" onclick="alert('Coffee redeemed! Check your email for the barcode.')">Redeem</button>
+                </div>
+
+                <div class="card" style="display: flex; justify-content: space-between; align-items: center; opacity: 0.6;">
+                    <div>
+                        <h4 style="margin: 0 0 5px 0;">Nike Air Force 1 Raffle Ticket</h4>
+                        <span style="font-size: 12px; color: #9ca3af;">Cost: 2,500 Pts</span>
+                    </div>
+                    <button style="background: #374151; border: none; color: #9ca3af; padding: 8px 12px; border-radius: 8px; font-weight: bold;">Locked</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="bottom-nav">
+        <button id="nav-arena" class="nav-item active-nav" onclick="navMain('arena')">
+            <span class="nav-icon">⚔️</span>
+            <span>The Arena</span>
+        </button>
+        <button id="nav-standings" class="nav-item" onclick="navMain('standings')">
+            <span class="nav-icon">🏆</span>
+            <span>Standings</span>
+        </button>
+        <button id="nav-profile" class="nav-item" onclick="navMain('profile')">
+            <span class="nav-icon">👤</span>
+            <span>Profile</span>
+        </button>
+    </nav>
+</div>
+
+<script>
+    // 1. Navigation for the Bottom Bar (Main Views)
+    function navMain(viewId) {
+        // Hide all main views
+        document.querySelectorAll('.main-view').forEach(view => view.classList.remove('active-main'));
+        // Show target main view
+        document.getElementById(viewId).classList.add('active-main');
+        
+        // Update Bottom Nav Colors
+        document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active-nav'));
+        document.getElementById('nav-' + viewId).classList.add('active-nav');
+    }
+
+    // 2. Navigation for the Top Pills (Sub Views)
+    function navSub(parentView, subId) {
+        // Hide all sub-views inside the specific parent
+        document.querySelectorAll('#' + parentView + ' .sub-view').forEach(view => view.classList.remove('active-sub'));
+        // Show target sub-view
+        document.getElementById(parentView + '-' + subId).classList.add('active-sub');
+        
+        // Update Pill Colors inside the specific parent
+        document.querySelectorAll('.' + parentView + '-tab').forEach(btn => btn.classList.remove('active-pill'));
+        event.target.classList.add('active-pill');
+    }
+
+    // 3. Voting Interaction
+    function castVote() {
+        alert('Vote cast! +10 Points added to your profile.');
+    }
+</script>
+
+</body>
+</html>
